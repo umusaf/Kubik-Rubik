@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RubikAcademy — Kubik Rubik Maktabi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #080c10;
+      --bg2: #0d1219;
+      --surface: #111820;
+      --border: rgba(255,255,255,0.07);
+      --white: #f0f4f8;
+      --muted: #6b7f94;
+      --accent-r: #ff3b30;
+      --accent-g: #30d158;
+      --accent-b: #0a84ff;
+      --accent-y: #ffd60a;
+      --accent-o: #ff9f0a;
+      --accent-w: #f5f5f7;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--font-body);
+      font-weight: 300;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.4;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 20px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(8,12,16,0.7);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-cubes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      width: 22px;
+      height: 22px;
+    }
+
+    .logo-cubes span {
+      border-radius: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 36px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--white); }
+
+    .nav-cta {
+      background: var(--white);
+      color: #000 !important;
+      padding: 8px 20px;
+      border-radius: 100px;
+      font-weight: 500 !important;
+      transition: opacity 0.2s !important;
+    }
+
+    .nav-cta:hover { opacity: 0.85; color: #000 !important; }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 120px 48px 80px;
+      gap: 40px;
+      overflow: hidden;
+    }
+
+    .hero-bg-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    .glow-r { background: var(--accent-r); top: -100px; right: 0; }
+    .glow-b { background: var(--accent-b); bottom: -100px; left: -100px; }
+
+    .hero-text { position: relative; z-index: 2; }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 24px;
+      font-weight: 400;
+    }
+
+    .eyebrow-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent-g);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    h1 {
+      font-family: var(--font-head);
+      font-size: clamp(3rem, 5.5vw, 5.5rem);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -0.04em;
+      margin-bottom: 28px;
+    }
+
+    h1 .line-colored {
+      display: block;
+      background: linear-gradient(135deg, var(--accent-r) 0%, var(--accent-o) 35%, var(--accent-y) 65%, var(--accent-g) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 460px;
+      margin-bottom: 44px;
+      line-height: 1.7;
+      font-weight: 300;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--white);
+      color: #000;
+      padding: 14px 28px;
+      border-radius: 100px;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 0 0 0 rgba(255,255,255,0);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(255,255,255,0.15);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .btn-secondary:hover { color: var(--white); }
+
+    .hero-stats {
+      display: flex;
+      gap: 32px;
+      margin-top: 56px;
+      padding-top: 40px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-val {
+      font-family: var(--font-head);
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── 3D CANVAS ── */
+    #hero-canvas-wrap {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #rubik-canvas {
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 1;
+      border-radius: 24px;
+      cursor: grab;
+    }
+
+    #rubik-canvas:active { cursor: grabbing; }
+
+    .canvas-label {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    /* ── SCROLL INDICATOR ── */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      animation: fadeInUp 1s 1.5s both;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--muted), transparent);
+      animation: scrollAnim 1.5s infinite;
+    }
+
+    @keyframes scrollAnim {
+      0% { transform: scaleY(0); transform-origin: top; }
+      50% { transform: scaleY(1); transform-origin: top; }
+      51% { transform: scaleY(1); transform-origin: bottom; }
+      100% { transform: scaleY(0); transform-origin: bottom; }
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-section {
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 0;
+      background: var(--bg2);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 64px;
+      animation: marquee 20s linear infinite;
+      white-space: nowrap;
+    }
+
+    .marquee-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+
+    .marquee-dot {
+      width: 8px; height: 8px;
+      border-radius: 2px;
+    }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* ── METHODS SECTION ── */
+    #methods {
+      padding: 120px 48px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-b);
+      border: 1px solid rgba(10,132,255,0.3);
+      padding: 4px 12px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-family: var(--font-head);
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 500px;
+      margin-bottom: 64px;
+    }
+
+    .methods-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .method-card {
+      background: var(--surface);
+      padding: 40px 32px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.3s;
+    }
+
+    .method-card:hover { background: #161e28; }
+
+    .method-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .method-card:hover::before { opacity: 1; }
+
+    .mc-red::before { background: var(--accent-r); }
+    .mc-green::before { background: var(--accent-g); }
+    .mc-blue::before { background: var(--accent-b); }
+
+    .method-number {
+      font-family: var(--font-head);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .method-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 24px;
+    }
+
+    .method-name {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .method-desc {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.7;
+    }
+
+    /* ── LEVELS ── */
+    #levels {
+      background: var(--bg2);
+      padding: 120px 48px;
+    }
+
+    .levels-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .levels-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 80px;
+      align-items: start;
+    }
+
+    .levels-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 48px;
+    }
+
+    .level-item {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 24px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.2s;
+      border-left: 3px solid transparent;
+    }
+
+    .level-item:hover,
+    .level-item.active {
+      background: #161e28;
+    }
+
+    .level-item.active { border-left-color: var(--accent-y); }
+
+    .level-badge {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .level-info { flex: 1; }
+
+    .level-name {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 2px;
+    }
+
+    .level-count {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .level-arrow {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .levels-detail {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 48px;
+      position: sticky;
+      top: 100px;
+    }
+
+    .detail-badge {
+      width: 56px; height: 56px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      margin-bottom: 24px;
+    }
+
+    .detail-title {
+      font-family: var(--font-head);
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .detail-desc {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.7;
+      margin-bottom: 32px;
+    }
+
+    .detail-topics {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .detail-topics li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .topic-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: rgba(48,209,88,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      color: var(--accent-g);
+      flex-shrink: 0;
+    }
+
+    /* ── TESTIMONIALS ── */
+    #testimonials {
+      padding: 120px 48px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      margin-top: 64px;
+    }
+
+    .tcard {
+      background: var(--surface);
+      padding: 36px 32px;
+      position: relative;
+    }
+
+    .tcard-quote {
+      font-size: 2.5rem;
+      line-height: 1;
+      margin-bottom: 16px;
+      opacity: 0.3;
+    }
+
+    .tcard-text {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: rgba(240,244,248,0.8);
+      margin-bottom: 28px;
+    }
+
+    .tcard-author {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .author-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .author-role {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .tcard-stars {
+      position: absolute;
+      top: 36px; right: 32px;
+      color: var(--accent-y);
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+    }
+
+    /* ── CTA ── */
+    #cta {
+      background: var(--bg2);
+      padding: 120px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #cta::before {
+      content: '';
+      position: absolute;
+      width: 800px; height: 400px;
+      background: radial-gradient(ellipse, rgba(10,132,255,0.08) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .cta-inner { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; }
+
+    .cta-title {
+      font-family: var(--font-head);
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 20px;
+    }
+
+    .cta-sub {
+      color: var(--muted);
+      margin-bottom: 40px;
+      font-size: 1rem;
+    }
+
+    .cta-actions {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 14px 28px;
+      border-radius: 100px;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .btn-outline:hover { border-color: rgba(255,255,255,0.3); color: var(--white); }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover { color: var(--white); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-in { animation: fadeInUp 0.7s both; }
+    .anim-in:nth-child(1) { animation-delay: 0.1s; }
+    .anim-in:nth-child(2) { animation-delay: 0.2s; }
+    .anim-in:nth-child(3) { animation-delay: 0.3s; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 16px 24px; }
+      .nav-links { display: none; }
+      #hero { grid-template-columns: 1fr; padding: 100px 24px 60px; text-align: center; }
+      #hero-canvas-wrap { order: -1; }
+      #rubik-canvas { max-width: 320px; }
+      .hero-stats { justify-content: center; }
+      .hero-desc { margin: 0 auto 36px; }
+      .hero-actions { justify-content: center; }
+      #methods { padding: 80px 24px; }
+      .methods-grid { grid-template-columns: 1fr; }
+      #levels { padding: 80px 24px; }
+      .levels-layout { grid-template-columns: 1fr; gap: 40px; }
+      #testimonials { padding: 80px 24px; }
+      .testimonials-grid { grid-template-columns: 1fr; }
+      #cta { padding: 80px 24px; }
+      footer { flex-direction: column; gap: 16px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-cubes">
+      <span style="background:var(--accent-r)"></span>
+      <span style="background:var(--accent-b)"></span>
+      <span style="background:var(--accent-y)"></span>
+      <span style="background:var(--accent-g)"></span>
+    </div>
+    RubikAcademy
+  </div>
+  <ul class="nav-links">
+    <li><a href="#methods">Metodlar</a></li>
+    <li><a href="#levels">Darajalar</a></li>
+    <li><a href="#testimonials">Sharhlar</a></li>
+    <li><a href="#cta" class="nav-cta">Boshlash</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-glow glow-r"></div>
+  <div class="hero-bg-glow glow-b"></div>
+
+  <div class="hero-text">
+    <p class="hero-eyebrow anim-in">
+      <span class="eyebrow-dot"></span>
+      O'zbekistondagi #1 Kubik Maktabi
+    </p>
+    <h1 class="anim-in">
+      Kubik Rubikni<br>
+      <span class="line-colored">Ustasidek</span><br>
+      Yech
+    </h1>
+    <p class="hero-desc anim-in">
+      Boshlang'ichdan professional darajagacha — CFOP, Roux va Petrus metodlari orqali 3×3 kubikni 30 sekundda yechishni o'rganing.
+    </p>
+    <div class="hero-actions anim-in">
+      <a href="#levels" class="btn-primary">
+        ▶ Bepul boshlash
+      </a>
+      <a href="#methods" class="btn-secondary">
+        Metodlarni ko'rish →
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-val" style="color:var(--accent-g)">4.2K+</div>
+        <div class="stat-label">Talaba</div>
+      </div>
+      <div>
+        <div class="stat-val" style="color:var(--accent-b)">120+</div>
+        <div class="stat-label">Darslik</div>
+      </div>
+      <div>
+        <div class="stat-val" style="color:var(--accent-y)">8 sek</div>
+        <div class="stat-label">Rekord natija</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hero-canvas-wrap">
+    <canvas id="rubik-canvas"></canvas>
+    <p class="canvas-label">🖱 Sichqoncha bilan burish mumkin</p>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>Pastga</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marquee">
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-r)"></span>CFOP Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-g)"></span>Roux Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-b)"></span>Petrus Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-y)"></span>ZZ Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-o)"></span>One-Look PLL</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-r)"></span>Finger Tricks</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-g)"></span>Cross Training</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-b)"></span>F2L Juftlash</span>
+    <!-- duplicate for loop -->
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-r)"></span>CFOP Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-g)"></span>Roux Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-b)"></span>Petrus Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-y)"></span>ZZ Metodi</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-o)"></span>One-Look PLL</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-r)"></span>Finger Tricks</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-g)"></span>Cross Training</span>
+    <span class="marquee-item"><span class="marquee-dot" style="background:var(--accent-b)"></span>F2L Juftlash</span>
+  </div>
+</div>
+
+<!-- METHODS -->
+<section id="methods">
+  <p class="section-tag">O'qitish metodlari</p>
+  <h2 class="section-title">Eng Samarali<br>Metodlar</h2>
+  <p class="section-sub">Har bir talabaning maqsadi va darajasiga mos keladigan uslubni tanlaymiz.</p>
+
+  <div class="methods-grid">
+    <div class="method-card mc-red">
+      <p class="method-number">01 / CFOP</p>
+      <div class="method-icon" style="background:rgba(255,59,48,0.12)">🔴</div>
+      <h3 class="method-name">CFOP Metodi</h3>
+      <p class="method-desc">Eng mashhur va keng tarqalgan metod. Cross → F2L → OLL → PLL ketma-ketligi orqali sub-20 soniyaga erishish mumkin. Dunyodagi speedcuberlarning 80% shu metoddan foydalanadi.</p>
+    </div>
+    <div class="method-card mc-green">
+      <p class="method-number">02 / ROUX</p>
+      <div class="method-icon" style="background:rgba(48,209,88,0.12)">🟢</div>
+      <h3 class="method-name">Roux Metodi</h3>
+      <p class="method-desc">Kam harakat — maksimal natija. Ikkita blok qurib, keyin yuqori qatlamni ishlatmaslik bilan hal qilish. Barmoq texnikasi uchun juda qulay va intuitiv yondashuv.</p>
+    </div>
+    <div class="method-card mc-blue">
+      <p class="method-number">03 / PETRUS</p>
+      <div class="method-icon" style="background:rgba(10,132,255,0.12)">🔵</div>
+      <h3 class="method-name">Petrus Metodi</h3>
+      <p class="method-desc">Burchak birinchi, keyin qolgan qismlar. Kam algoritmlar, ko'p tafakkur. Blokviy qurilish asosida ishlaydi — intuitiv fikrlash rivojlanadi.</p>
+    </div>
+  </div>
+</section>
+
+<!-- LEVELS -->
+<section id="levels">
+  <div class="levels-inner">
+    <div class="levels-layout">
+      <div>
+        <p class="section-tag">O'quv dasturi</p>
+        <h2 class="section-title">Qaysi<br>Darajasiz?</h2>
+        <p class="section-sub">Boshlang'ichdan olimpiya chempionigacha — har bir darajaga alohida yo'l.</p>
+
+        <div class="levels-list">
+          <div class="level-item active" onclick="setLevel(0)">
+            <div class="level-badge" style="background:rgba(255,59,48,0.15)">🌱</div>
+            <div class="level-info">
+              <div class="level-name">Boshlang'ich</div>
+              <div class="level-count">24 ta dars · 0–3 daqiqa</div>
+            </div>
+            <span class="level-arrow">→</span>
+          </div>
+          <div class="level-item" onclick="setLevel(1)">
+            <div class="level-badge" style="background:rgba(255,159,10,0.15)">⚡</div>
+            <div class="level-info">
+              <div class="level-name">O'rta daraja</div>
+              <div class="level-count">36 ta dars · 1–2 daqiqa</div>
+            </div>
+            <span class="level-arrow">→</span>
+          </div>
+          <div class="level-item" onclick="setLevel(2)">
+            <div class="level-badge" style="background:rgba(48,209,88,0.15)">🚀</div>
+            <div class="level-info">
+              <div class="level-name">Ilg'or</div>
+              <div class="level-count">48 ta dars · 30–60 soniya</div>
+            </div>
+            <span class="level-arrow">→</span>
+          </div>
+          <div class="level-item" onclick="setLevel(3)">
+            <div class="level-badge" style="background:rgba(10,132,255,0.15)">🏆</div>
+            <div class="level-info">
+              <div class="level-name">Professional</div>
+              <div class="level-count">60 ta dars · sub-20 soniya</div>
+            </div>
+            <span class="level-arrow">→</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="levels-detail" id="level-detail">
+        <div class="detail-badge" id="d-badge" style="background:rgba(255,59,48,0.15)">🌱</div>
+        <h3 class="detail-title" id="d-title">Boshlang'ich Daraja</h3>
+        <p class="detail-desc" id="d-desc">Kubik rubikni hech qachon yechmagan bo'lsangiz ham muammo yo'q. Biz sizga kubikni qanday ushlab olish kerakligidan boshlab, birinchi marta yechish usulini oddiy va tushunarli tilda o'rgatamiz.</p>
+        <ul class="detail-topics" id="d-topics">
+          <li><span class="topic-check">✓</span> Kubik tuzilishi va ranglarni tushunish</li>
+          <li><span class="topic-check">✓</span> Birinchi qatlamni yig'ish (cross)</li>
+          <li><span class="topic-check">✓</span> F2L asoslari — burchak juftlash</li>
+          <li><span class="topic-check">✓</span> OLL — oxirgi qatlamni yo'naltirish</li>
+          <li><span class="topic-check">✓</span> PLL — oxirgi qatlamni joylashtirish</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <p class="section-tag">Talabalar fikri</p>
+  <h2 class="section-title">Ular Nima<br>Deyishdi?</h2>
+
+  <div class="testimonials-grid">
+    <div class="tcard">
+      <div class="tcard-stars">★★★★★</div>
+      <div class="tcard-quote">"</div>
+      <p class="tcard-text">3 oydan keyin CFOP usuli bilan 45 sekundga tushdim. Darslar juda tushunarlo va bosqichma-bosqich tushuntirilgan. Hozir mahalliy musobaqalarda qatnashyapman.</p>
+      <div class="tcard-author">
+        <div class="author-avatar" style="background:rgba(255,59,48,0.2)">👦</div>
+        <div>
+          <div class="author-name">Jasur Toshmatov</div>
+          <div class="author-role">Toshkent · 17 yosh</div>
+        </div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="tcard-stars">★★★★★</div>
+      <div class="tcard-quote">"</div>
+      <p class="tcard-text">O'g'lim bilan birga o'qidik. U 12 yoshida sub-1 daqiqaga tushdi! Akademiyaning onlayn darslari juda sifatli, har bir harakatni sekin va aniq ko'rsatadi.</p>
+      <div class="tcard-author">
+        <div class="author-avatar" style="background:rgba(48,209,88,0.2)">👩</div>
+        <div>
+          <div class="author-name">Nilufar Xasanova</div>
+          <div class="author-role">Samarqand · Ota-ona</div>
+        </div>
+      </div>
+    </div>
+    <div class="tcard">
+      <div class="tcard-stars">★★★★★</div>
+      <div class="tcard-quote">"</div>
+      <p class="tcard-text">Roux metodini o'rganib, 23 sekundga tushdim. Bu mendan ham kutmagan natija edi! Finger tricks va lookahead mashqlari ayniqsa foydali bo'ldi. Rahmat!</p>
+      <div class="tcard-author">
+        <div class="author-avatar" style="background:rgba(10,132,255,0.2)">👨</div>
+        <div>
+          <div class="author-name">Bobur Karimov</div>
+          <div class="author-role">Andijon · Speedcuber</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-inner">
+    <h2 class="cta-title">Bugun Birinchi Qadamni Qo'ying</h2>
+    <p class="cta-sub">Bepul boshlang'ich kurs bilan yo'lingizni boshlang. Hech qanday tajriba talab qilinmaydi.</p>
+    <div class="cta-actions">
+      <a href="#" class="btn-primary" style="font-size:1rem; padding: 16px 36px;">🎲 Bepul ro'yxatdan o'tish</a>
+      <a href="#methods" class="btn-outline">Metodlarni ko'rish</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo" style="font-size:1rem">
+    <div class="logo-cubes">
+      <span style="background:var(--accent-r)"></span>
+      <span style="background:var(--accent-b)"></span>
+      <span style="background:var(--accent-y)"></span>
+      <span style="background:var(--accent-g)"></span>
+    </div>
+    RubikAcademy
+  </div>
+  <div style="color:var(--muted); font-size:0.78rem">© 2025 RubikAcademy. Barcha huquqlar himoyalangan.</div>
+  <div class="footer-links">
+    <a href="#">Shartlar</a>
+    <a href="#">Maxfiylik</a>
+    <a href="#">Aloqa</a>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════
+     THREE.JS — Rubik's Cube
+═══════════════════════════════════════════════ -->
+<script>
+(function() {
+  const canvas = document.getElementById('rubik-canvas');
+  const w = canvas.parentElement.clientWidth || 500;
+  const h = w;
+  canvas.width = w;
+  canvas.height = h;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
+  camera.position.set(4.2, 3.8, 5.0);
+  camera.lookAt(0, 0, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(w, h);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+
+  // OrbitControls (simple manual impl)
+  let isDragging = false, prevX = 0, prevY = 0;
+  const rotY = { v: 0 }, rotX = { v: 0.15 };
+  const rubikGroup = new THREE.Group();
+  scene.add(rubikGroup);
+  rubikGroup.rotation.x = 0.3;
+  rubikGroup.rotation.y = 0.5;
+
+  canvas.addEventListener('mousedown', e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const dx = (e.clientX - prevX) * 0.008;
+    const dy = (e.clientY - prevY) * 0.008;
+    rubikGroup.rotation.y += dx;
+    rubikGroup.rotation.x += dy;
+    prevX = e.clientX; prevY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => isDragging = false);
+
+  canvas.addEventListener('touchstart', e => { isDragging = true; prevX = e.touches[0].clientX; prevY = e.touches[0].clientY; }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (!isDragging) return;
+    const dx = (e.touches[0].clientX - prevX) * 0.008;
+    const dy = (e.touches[0].clientY - prevY) * 0.008;
+    rubikGroup.rotation.y += dx;
+    rubikGroup.rotation.x += dy;
+    prevX = e.touches[0].clientX; prevY = e.touches[0].clientY;
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => isDragging = false);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  const d1 = new THREE.DirectionalLight(0xffffff, 0.9);
+  d1.position.set(6, 10, 8);
+  scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0x4488ff, 0.3);
+  d2.position.set(-6, -4, -6);
+  scene.add(d2);
+
+  const COLORS = {
+    R: 0x22cc55, G: 0x0055ff, U: 0xfafafa,
+    D: 0xffee00, F: 0xff2222, B: 0xff8800, X: 0x111111
+  };
+
+  const gap = 0.055, sz = 1 - gap;
+
+  function createCubie(x, y, z) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(sz, sz, sz),
+      new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.75, metalness: 0.1 })
+    );
+    g.add(body);
+
+    const faces = [
+      { dir: [1,0,0], color: x===1 ? COLORS.R : COLORS.X },
+      { dir: [-1,0,0], color: x===-1 ? COLORS.G : COLORS.X },
+      { dir: [0,1,0], color: y===1 ? COLORS.U : COLORS.X },
+      { dir: [0,-1,0], color: y===-1 ? COLORS.D : COLORS.X },
+      { dir: [0,0,1], color: z===1 ? COLORS.F : COLORS.X },
+      { dir: [0,0,-1], color: z===-1 ? COLORS.B : COLORS.X },
+    ];
+
+    faces.forEach(({ dir, color }) => {
+      const s = new THREE.Mesh(
+        new THREE.BoxGeometry(sz * 0.84, sz * 0.84, 0.022),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.05 })
+      );
+      const off = sz / 2 + 0.012;
+      s.position.set(dir[0]*off, dir[1]*off, dir[2]*off);
+      if (dir[0] !== 0) s.rotation.y = Math.PI/2;
+      if (dir[1] !== 0) s.rotation.x = Math.PI/2;
+      g.add(s);
+    });
+
+    return g;
+  }
+
+  const cubies = [];
+  for (let x=-1; x<=1; x++)
+    for (let y=-1; y<=1; y++)
+      for (let z=-1; z<=1; z++) {
+        const c = createCubie(x, y, z);
+        c.userData = { x, y, z };
+        rubikGroup.add(c);
+        cubies.push(c);
+      }
+
+  // Rotation system
+  const MOVE_AXES = {
+    U:{ axis:new THREE.Vector3(0,1,0),  layer:'y', val:1 },
+    D:{ axis:new THREE.Vector3(0,-1,0), layer:'y', val:-1 },
+    F:{ axis:new THREE.Vector3(0,0,1),  layer:'z', val:1 },
+    B:{ axis:new THREE.Vector3(0,0,-1), layer:'z', val:-1 },
+    R:{ axis:new THREE.Vector3(1,0,0),  layer:'x', val:1 },
+    L:{ axis:new THREE.Vector3(-1,0,0), layer:'x', val:-1 },
+  };
+
+  let queue = [], anim = null, isAnimating = false;
+
+  function enqueue(name) { queue.push(name); }
+
+  function startMove() {
+    if (isAnimating || !queue.length) return;
+    isAnimating = true;
+    const name = queue.shift();
+    const move = MOVE_AXES[name];
+    const layer = cubies.filter(c => Math.round(c.userData[move.layer]) === move.val);
+    const pivot = new THREE.Group();
+    rubikGroup.add(pivot);
+    layer.forEach(c => { rubikGroup.remove(c); pivot.add(c); });
+    anim = { pivot, layer, move, elapsed: 0, dur: 0.32 };
+  }
+
+  const MOVES = ['U','D','F','B','R','L'];
+  const INV = {U:'D',D:'U',F:'B',B:'F',R:'L',L:'R'};
+  let scramble = [], phase = 'scramble', pauseT = 0;
+
+  function doScramble() {
+    scramble = [];
+    let last = '';
+    for (let i=0; i<13; i++) {
+      let m;
+      do { m = MOVES[Math.floor(Math.random()*6)]; } while (m===last);
+      scramble.push(m); last = m;
+    }
+    scramble.forEach(enqueue);
+    phase = 'scramble';
+  }
+
+  doScramble();
+
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = clock.getDelta();
+
+    // auto-rotate when idle
+    if (!isDragging && !isAnimating && !queue.length) {
+      rubikGroup.rotation.y += 0.004;
+    }
+
+    // phase logic
+    if (phase === 'scramble' && !isAnimating && !queue.length) {
+      phase = 'pause1'; pauseT = 0;
+    } else if (phase === 'pause1') {
+      pauseT += dt;
+      if (pauseT > 1.4) {
+        [...scramble].reverse().map(m=>INV[m]).forEach(enqueue);
+        phase = 'solve';
+      }
+    } else if (phase === 'solve' && !isAnimating && !queue.length) {
+      phase = 'pause2'; pauseT = 0;
+    } else if (phase === 'pause2') {
+      pauseT += dt;
+      if (pauseT > 1.8) doScramble();
+    }
+
+    // tween
+    if (anim) {
+      anim.elapsed += dt;
+      const p = Math.min(anim.elapsed / anim.dur, 1);
+      const e = p < 0.5 ? 2*p*p : -1+(4-2*p)*p;
+      anim.pivot.setRotationFromAxisAngle(anim.move.axis, Math.PI/2 * e);
+      if (p >= 1) {
+        anim.layer.forEach(c => {
+          anim.pivot.remove(c);
+          rubikGroup.add(c);
+          c.applyMatrix4(anim.pivot.matrix);
+          c.userData.x = Math.round(c.position.x);
+          c.userData.y = Math.round(c.position.y);
+          c.userData.z = Math.round(c.position.z);
+        });
+        rubikGroup.remove(anim.pivot);
+        anim = null;
+        isAnimating = false;
+        startMove();
+      }
+    }
+
+    if (!anim) startMove();
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
+</script>
+
+<!-- Levels interaction -->
+<script>
+const LEVELS = [
+  {
+    badge: '🌱', bg: 'rgba(255,59,48,0.15)',
+    title: 'Boshlang\'ich Daraja',
+    desc: 'Kubik rubikni hech qachon yechmagan bo\'lsangiz ham muammo yo\'q. Biz sizga kubikni qanday ushlab olish kerakligidan boshlab, birinchi marta yechish usulini oddiy va tushunarli tilda o\'rgatamiz.',
+    topics: ['Kubik tuzilishi va ranglarni tushunish','Birinchi qatlamni yig\'ish (cross)','F2L asoslari — burchak juftlash','OLL — oxirgi qatlamni yo\'naltirish','PLL — oxirgi qatlamni joylashtirish']
+  },
+  {
+    badge: '⚡', bg: 'rgba(255,159,10,0.15)',
+    title: 'O\'rta Daraja',
+    desc: 'Kubikni yecha olasiz, lekin 2 daqiqadan oshib ketayapti? Bu bosqichda F2L intuitiv usulini, OLL algoritmlarini va PLL permutatsiyalarini to\'liq o\'rganasiz.',
+    topics: ['Intuitiv F2L — barcha holatlar','57 ta OLL algoritmi','21 ta PLL algoritmi','Cross samaradorligini oshirish','Lookahead — oldindan ko\'rish']
+  },
+  {
+    badge: '🚀', bg: 'rgba(48,209,88,0.15)',
+    title: 'Ilg\'or Daraja',
+    desc: 'Sub-1 daqiqa chegarasini yengib, 30-60 soniyalik natijalarga erishish uchun finger tricks, lookahead va advanced F2L juftlarini o\'rganasiz.',
+    topics: ['Advanced finger tricks texnikasi','Full OLL & PLL recognition','ZBLL & COLL sistemalari','Multi-tasking lookahead','Timer strategiyasi & musobaqa tayyorgarlik']
+  },
+  {
+    badge: '🏆', bg: 'rgba(10,132,255,0.15)',
+    title: 'Professional Daraja',
+    desc: 'Sub-20 soniya va undan past natijalar uchun professional darajadagi mashg\'ulotlar. CFOP optimallashtirish, Roux yoki ZZ metodiga o\'tish imkoniyati.',
+    topics: ['Sub-20 CFOP optimallashtirish','Roux va ZZ metodlari','One-look PLL (OLLCP)','Musobaqa psixologiyasi','Dunyoviy reytingga kirish yo\'li']
+  }
+];
+
+function setLevel(idx) {
+  const items = document.querySelectorAll('.level-item');
+  items.forEach((el, i) => el.classList.toggle('active', i === idx));
+  const d = LEVELS[idx];
+  document.getElementById('d-badge').textContent = d.badge;
+  document.getElementById('d-badge').style.background = d.bg;
+  document.getElementById('d-title').textContent = d.title;
+  document.getElementById('d-desc').textContent = d.desc;
+  const ul = document.getElementById('d-topics');
+  ul.innerHTML = d.topics.map(t => `<li><span class="topic-check">✓</span> ${t}</li>`).join('');
+}
+</script>
+
+</body>
+</html>
